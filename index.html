@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Anatta Protocol — No Self, No Impostor</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap');
+
+  :root {
+    --bg: #0a0a08;
+    --ink: #e8e4d9;
+    --muted: #6b6860;
+    --accent: #c8a96e;
+    --accent2: #7eb8a4;
+    --red: #c96e6e;
+    --line: rgba(200,169,110,0.2);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Libre Baskerville', serif;
+    overflow-x: hidden;
+    cursor: crosshair;
+  }
+
+  /* Grain overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 1000;
+    opacity: 0.5;
+  }
+
+  /* Hero */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 4rem 2rem;
+    position: relative;
+    text-align: center;
+  }
+
+  .hero::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 60% 50% at 50% 50%, rgba(200,169,110,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 2rem;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.2s forwards;
+  }
+
+  .hero-title {
+    font-size: clamp(3rem, 10vw, 7rem);
+    font-weight: 700;
+    line-height: 0.95;
+    letter-spacing: -0.03em;
+    margin-bottom: 1.5rem;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.4s forwards;
+  }
+
+  .hero-title em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .hero-subtitle {
+    font-size: clamp(0.9rem, 2vw, 1.1rem);
+    color: var(--muted);
+    max-width: 520px;
+    line-height: 1.8;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.6s forwards;
+  }
+
+  .scroll-hint {
+    position: absolute;
+    bottom: 2.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.25em;
+    color: var(--muted);
+    opacity: 0;
+    animation: fadeUp 0.8s 1.2s forwards, pulse 2s 2s infinite;
+  }
+
+  /* Sections */
+  .section {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 6rem 2rem;
+    border-top: 1px solid var(--line);
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 0.7s, transform 0.7s;
+  }
+
+  .section.visible {
+    opacity: 1;
+    transform: none;
+  }
+
+  .section-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.25em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+  }
+
+  .section-title {
+    font-size: clamp(1.6rem, 4vw, 2.4rem);
+    font-weight: 700;
+    line-height: 1.2;
+    margin-bottom: 2rem;
+    letter-spacing: -0.02em;
+  }
+
+  .section-title .strike {
+    position: relative;
+    color: var(--red);
+  }
+
+  .section-title .strike::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0;
+    top: 50%;
+    height: 2px;
+    background: var(--red);
+    transform: scaleX(0);
+    transform-origin: left;
+    animation: strike 0.6s 1.5s forwards;
+  }
+
+  p {
+    font-size: 1.05rem;
+    line-height: 1.85;
+    color: #c8c4b8;
+    margin-bottom: 1.5rem;
+  }
+
+  /* Cards */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1.5px;
+    margin: 3rem 0;
+    background: var(--line);
+  }
+
+  .card {
+    background: var(--bg);
+    padding: 2rem;
+    cursor: pointer;
+    transition: background 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(200,169,110,0.05), transparent);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .card:hover::before { opacity: 1; }
+  .card:hover .card-number { color: var(--accent); }
+
+  .card-number {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    margin-bottom: 0.75rem;
+    transition: color 0.2s;
+  }
+
+  .card-title {
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 0.75rem;
+    line-height: 1.3;
+  }
+
+  .card-body {
+    font-size: 0.85rem;
+    line-height: 1.7;
+    color: var(--muted);
+  }
+
+  /* Interactive reframe */
+  .reframe {
+    background: linear-gradient(135deg, rgba(126,184,164,0.06), rgba(200,169,110,0.04));
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    padding: 2.5rem;
+    margin: 3rem 0;
+  }
+
+  .reframe-prompt {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    color: var(--accent2);
+    margin-bottom: 1rem;
+    text-transform: uppercase;
+  }
+
+  .thought-container {
+    min-height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2rem;
+    flex-wrap: wrap;
+  }
+
+  .thought {
+    font-size: 1.1rem;
+    font-style: italic;
+    line-height: 1.6;
+    flex: 1;
+    min-width: 200px;
+  }
+
+  .thought.old { color: var(--red); text-decoration: line-through; opacity: 0.7; }
+  .thought.new { color: var(--accent2); }
+
+  .arrow {
+    font-family: 'Space Mono', monospace;
+    color: var(--muted);
+    font-size: 1.2rem;
+    flex-shrink: 0;
+  }
+
+  .reframe-btn {
+    display: block;
+    width: 100%;
+    margin-top: 1.5rem;
+    padding: 0.85rem;
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--ink);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s, background 0.2s;
+  }
+
+  .reframe-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(200,169,110,0.04);
+  }
+
+  /* Protocol list */
+  .protocol-list {
+    list-style: none;
+    margin: 2rem 0;
+  }
+
+  .protocol-list li {
+    display: flex;
+    gap: 1.5rem;
+    padding: 1.2rem 0;
+    border-bottom: 1px solid var(--line);
+    align-items: flex-start;
+    font-size: 1rem;
+    line-height: 1.6;
+    color: #c8c4b8;
+  }
+
+  .protocol-list li:last-child { border-bottom: none; }
+
+  .protocol-list .num {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--accent);
+    padding-top: 0.3rem;
+    flex-shrink: 0;
+    width: 2.5rem;
+  }
+
+  /* Closing */
+  .closing {
+    text-align: center;
+    padding: 8rem 2rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .closing blockquote {
+    font-size: clamp(1.2rem, 3vw, 1.8rem);
+    font-style: italic;
+    line-height: 1.6;
+    color: var(--ink);
+    max-width: 600px;
+    margin: 0 auto 3rem;
+    opacity: 0;
+    animation: none;
+  }
+
+  .closing.visible blockquote {
+    opacity: 0;
+    animation: fadeUp 0.8s 0.2s forwards;
+  }
+
+  .closing .source {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.2em;
+  }
+
+  /* Anatta glyph */
+  .glyph {
+    width: 80px;
+    height: 80px;
+    margin: 0 auto 3rem;
+    position: relative;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.8s forwards;
+  }
+
+  .glyph svg { width: 100%; height: 100%; }
+
+  /* Animations */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 0.4; }
+    50% { opacity: 1; }
+  }
+
+  @keyframes strike {
+    to { transform: scaleX(1); }
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .glyph svg { animation: spin 20s linear infinite; }
+
+  /* Progress line */
+  .progress {
+    position: fixed;
+    top: 0; left: 0;
+    height: 2px;
+    background: var(--accent);
+    z-index: 999;
+    transition: width 0.1s;
+  }
+</style>
+</head>
+<body>
+
+<div class="progress" id="progress"></div>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="tag">Zen Anatta Engineering · RFC Index · Living Draft</div>
+  <h1 class="hero-title">
+    There is no<br><em>impostor.</em><br>There is no self.
+  </h1>
+  <p class="hero-subtitle">
+    A protocol for dissolving developer impostor syndrome through decentralized authorship, replaceability, and the Buddhist principle of anattā — no permanent, fixed self.
+  </p>
+  <div class="scroll-hint">↓ scroll to read</div>
+</section>
+
+<!-- Section 1 -->
+<section class="section" id="s1">
+  <div class="section-label">RFC-0001 · The Problem</div>
+  <h2 class="section-title">
+    You feel like a <span class="strike">fraud</span> because you misidentified yourself
+  </h2>
+  <p>
+    Impostor syndrome is a case of mistaken identity. You've confused <em>you</em> with <em>your code</em> — your commits, your PRs, your ability to answer an interview question in real time under fluorescent lights. None of these things are you.
+  </p>
+  <p>
+    <em>Anattā</em> (Pali: অনাত্তা) — the Buddhist concept of non-self — suggests there is no fixed, permanent "you" to be an impostor. There is only the work, flowing through you, passing on to the next system.
+  </p>
+
+  <div class="cards">
+    <div class="card">
+      <div class="card-number">RFC-0002</div>
+      <div class="card-title">Decentralized Authorship</div>
+      <div class="card-body">Code is not owned by its author. It is contributed to a shared protocol. The work outlives the worker.</div>
+    </div>
+    <div class="card">
+      <div class="card-number">RFC-0005</div>
+      <div class="card-title">Anti-Patterns</div>
+      <div class="card-body">Treating knowledge as identity. Ego-ownership of systems. Conflating "I don't know this yet" with "I am not enough."</div>
+    </div>
+    <div class="card">
+      <div class="card-number">RFC-0015</div>
+      <div class="card-title">Burnout Mitigation</div>
+      <div class="card-body">Sustainable creation requires detachment from outcome. You are the instrument, not the composer.</div>
+    </div>
+  </div>
+</section>
+
+<!-- Section 2: Reframe -->
+<section class="section" id="s2">
+  <div class="section-label">RFC-0006 · Objective Review</div>
+  <h2 class="section-title">Reframe the thought</h2>
+  <p>Every impostor thought is a protocol error — a mismatch between the self-model and the decentralized reality. Patch it.</p>
+
+  <div class="reframe">
+    <div class="reframe-prompt">// impostor_thought.patch</div>
+    <div class="thought-container">
+      <div class="thought old" id="old-thought">Loading thought...</div>
+      <div class="arrow">→</div>
+      <div class="thought new" id="new-thought">Loading reframe...</div>
+    </div>
+    <button class="reframe-btn" id="reframe-btn">Next patch →</button>
+  </div>
+</section>
+
+<!-- Section 3: Protocol -->
+<section class="section" id="s3">
+  <div class="section-label">RFC-0002 · Decentralized Authorship & Replaceability</div>
+  <h2 class="section-title">The replaceability protocol is a feature, not a bug</h2>
+  <p>
+    The decentralized engineering standard insists on replaceability by design — any node can be replaced without system failure. This isn't a threat to your identity. It's the architecture of psychological freedom.
+  </p>
+  <p>
+    When you are replaceable, you are no longer solely responsible for holding up the sky. The system carries the weight. You carry only your next commit.
+  </p>
+
+  <ul class="protocol-list">
+    <li>
+      <span class="num">01</span>
+      <span>Write code as if you won't be there to explain it. Documentation is empathy for your future replacement — and for yourself in six months.</span>
+    </li>
+    <li>
+      <span class="num">02</span>
+      <span>Knowledge is a protocol, not a possession. What you don't know today is a gap in the shared system, not proof of your inadequacy.</span>
+    </li>
+    <li>
+      <span class="num">03</span>
+      <span>Questions are contributions. Asking "why does this work?" is more valuable to the system than silently pretending you understand.</span>
+    </li>
+    <li>
+      <span class="num">04</span>
+      <span>Seniority is pattern recognition accumulated over time. It has no moral weight. You are not a lesser being for having fewer patterns yet.</span>
+    </li>
+    <li>
+      <span class="num">05</span>
+      <span>Every expert was, at some point, searching Stack Overflow for the same thing you're searching for right now.</span>
+    </li>
+    <li>
+      <span class="num">06</span>
+      <span>The work reviews the code. The review is not a review of you. Separate the signal from the identity.</span>
+    </li>
+  </ul>
+</section>
+
+<!-- Section 4: Operational -->
+<section class="section" id="s4">
+  <div class="section-label">RFC-0003 · Git-Based Operational Standards</div>
+  <h2 class="section-title">The git log does not lie</h2>
+  <p>
+    Your git history is a record of real, material contributions. When the impostor feeling arrives, run <code style="font-family: 'Space Mono', monospace; color: var(--accent); font-size: 0.9em;">git log --author="you"</code>. The log does not flatter. It does not gaslight. It simply lists what you made.
+  </p>
+  <p>
+    You shipped things. You fixed things. You helped other systems work. These are facts stored in a distributed, append-only ledger that does not care about your feelings — which is, paradoxically, what makes it trustworthy evidence.
+  </p>
+
+  <div class="cards">
+    <div class="card">
+      <div class="card-number">EVIDENCE</div>
+      <div class="card-title">Count your closed issues</div>
+      <div class="card-body">Each one is a problem that existed in the world and no longer does. That's not nothing.</div>
+    </div>
+    <div class="card">
+      <div class="card-number">EVIDENCE</div>
+      <div class="card-title">Count your code reviews</div>
+      <div class="card-body">You helped other people's code get better. That's mentorship, even if it didn't feel like it.</div>
+    </div>
+    <div class="card">
+      <div class="card-number">EVIDENCE</div>
+      <div class="card-title">Count the times you were stuck and got unstuck</div>
+      <div class="card-body">That's your real skill — not knowing things, but finding them. That's the whole job.</div>
+    </div>
+  </div>
+</section>
+
+<!-- Closing -->
+<section class="closing section" id="closing">
+  <div class="glyph">
+    <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="50" cy="50" r="45" stroke="rgba(200,169,110,0.3)" stroke-width="1" stroke-dasharray="4 4"/>
+      <circle cx="50" cy="50" r="32" stroke="rgba(126,184,164,0.3)" stroke-width="1"/>
+      <circle cx="50" cy="50" r="18" stroke="rgba(200,169,110,0.5)" stroke-width="1.5"/>
+      <circle cx="50" cy="50" r="4" fill="rgba(200,169,110,0.7)"/>
+      <line x1="50" y1="5" x2="50" y2="18" stroke="rgba(200,169,110,0.5)" stroke-width="1.5"/>
+      <line x1="50" y1="82" x2="50" y2="95" stroke="rgba(200,169,110,0.5)" stroke-width="1.5"/>
+      <line x1="5" y1="50" x2="18" y2="50" stroke="rgba(200,169,110,0.5)" stroke-width="1.5"/>
+      <line x1="82" y1="50" x2="95" y2="50" stroke="rgba(200,169,110,0.5)" stroke-width="1.5"/>
+    </svg>
+  </div>
+  <blockquote>
+    "Operational stability is the primary metric of protocol success."<br>
+    <span style="color: var(--muted); font-size: 0.8em;">— not your self-worth.</span>
+  </blockquote>
+  <p class="source">RFC Index — JohannaWeb/Manifestos · Zen Anatta Engineering · MIT License</p>
+</section>
+
+<script>
+  // Scroll progress
+  const progress = document.getElementById('progress');
+  window.addEventListener('scroll', () => {
+    const pct = window.scrollY / (document.body.scrollHeight - window.innerHeight) * 100;
+    progress.style.width = pct + '%';
+  });
+
+  // Intersection observer for sections
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.1 });
+
+  document.querySelectorAll('.section').forEach(s => observer.observe(s));
+
+  // Reframe thoughts
+  const thoughts = [
+    {
+      old: "I don't belong here. Everyone else just gets it.",
+      fresh: "Everyone performs competence differently. I'm still building my pattern library."
+    },
+    {
+      old: "I only got this job because they liked me, not my skills.",
+      fresh: "Being liked is a skill. Collaboration is the primary unit of engineering."
+    },
+    {
+      old: "Any day now they'll find out I'm making this up as I go.",
+      fresh: "Making it up as you go is called problem-solving. All software is invented on the spot."
+    },
+    {
+      old: "I had to Google that. A real developer would have known.",
+      fresh: "Finding the answer is the skill. The retrieval method is irrelevant to the result."
+    },
+    {
+      old: "That senior dev would never ask a question this basic.",
+      fresh: "Senior devs ask basic questions all the time. They've just stopped being ashamed of it."
+    },
+    {
+      old: "My code is bad. I'm bad at this.",
+      fresh: "Code is a draft, not a verdict. It is reviewed, improved, and shipped — not judged."
+    },
+    {
+      old: "I'm slower than everyone else on the team.",
+      fresh: "Pace variance is data, not failure. Debugging is non-linear by nature."
+    },
+  ];
+
+  let idx = 0;
+  const oldEl = document.getElementById('old-thought');
+  const newEl = document.getElementById('new-thought');
+  const btn = document.getElementById('reframe-btn');
+
+  function setThought(i) {
+    oldEl.style.opacity = 0;
+    newEl.style.opacity = 0;
+    setTimeout(() => {
+      oldEl.textContent = thoughts[i].old;
+      newEl.textContent = thoughts[i].fresh;
+      oldEl.style.transition = 'opacity 0.4s';
+      newEl.style.transition = 'opacity 0.4s';
+      oldEl.style.opacity = 1;
+      newEl.style.opacity = 1;
+    }, 200);
+  }
+
+  setThought(0);
+
+  btn.addEventListener('click', () => {
+    idx = (idx + 1) % thoughts.length;
+    setThought(idx);
+  });
+</script>
+</body>
+</html>
